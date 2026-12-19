@@ -13,5 +13,35 @@ emailIdp:
   - hasAccount:
 jwtRefresh:
   - refreshAccessToken:
+capture:
+  - submitTextDraft:
+  - submitVoiceDraft:
+  - listPendingDrafts:
+  - dismissDraft:
+  - confirmDraft:
+catalog:
+  - listProducts:
+  - upsertProduct:
+  - adjustStock:
+  - deleteProduct:
+khata:
+  - listCustomers:
+  - upsertCustomer:
+  - listLedgerEntries:
+  - recordPayment:
+  - generateReminder:
+order:
+  - listOrders:
+  - listOrderItems:
+  - updateOrderStatus:
+  - cancelOrder:
+shop:
+  - getCurrentShop:
+  - updateShop:
+  - getPulseSummary:
+  - listActivityLogs:
+  - undoActivity:
+sync:
+  - watchShopEvents:
 greeting:
   - hello:

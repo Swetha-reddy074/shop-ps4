@@ -11,14 +11,29 @@
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 import 'dart:async' as _ida;
+import 'dart:typed_data' as _idt;
 import 'package:http/http.dart' as _i85jenna;
 import 'package:serverpod_auth_core_client/serverpod_auth_core_client.dart'
     as _iacc;
 import 'package:serverpod_auth_idp_client/serverpod_auth_idp_client.dart'
     as _iaic;
 import 'package:serverpod_client/serverpod_client.dart' as _isc;
+import 'package:shopsaathi_client/src/protocol/activity_log.dart' as _i0fsr9c2;
+import 'package:shopsaathi_client/src/protocol/customer.dart' as _i64qxa41;
+import 'package:shopsaathi_client/src/protocol/draft_action.dart' as _i0z7h8rl;
+import 'package:shopsaathi_client/src/protocol/draft_commit_input.dart'
+    as _io9ksim7;
 import 'package:shopsaathi_client/src/protocol/greetings/greeting.dart'
     as _i4t2e3xc;
+import 'package:shopsaathi_client/src/protocol/ledger_entry.dart' as _i53davng;
+import 'package:shopsaathi_client/src/protocol/order_item.dart' as _iawxb2tj;
+import 'package:shopsaathi_client/src/protocol/product.dart' as _invkcfhi;
+import 'package:shopsaathi_client/src/protocol/pulse_summary.dart' as _ivnhs6hy;
+import 'package:shopsaathi_client/src/protocol/reminder_draft.dart'
+    as _ix1bxl47;
+import 'package:shopsaathi_client/src/protocol/shop.dart' as _iw9syo6l;
+import 'package:shopsaathi_client/src/protocol/shop_order.dart' as _ijdnlzng;
+import 'package:shopsaathi_client/src/protocol/sync_event.dart' as _itkrnvpb;
 import 'protocol.dart' as _il2as5qe;
 
 /// By extending [EmailOtpIdpBaseEndpoint], the email identity provider
@@ -352,6 +367,333 @@ class EndpointJwtRefresh extends _iacc.EndpointRefreshJwtTokens {
       );
 }
 
+/// Voice and text draft-capture endpoint implementing the ShopSaathi AI pipeline:
+/// Gnani Vachana STT v3 -> Structured Extractor -> Guardrail Verifier -> DraftAction.
+/// {@category Endpoint}
+class EndpointCapture extends _isc.EndpointRef {
+  EndpointCapture(_isc.EndpointCaller caller) : super(caller);
+
+  @override
+  String get name => 'capture';
+
+  /// Parses a pasted WhatsApp message or manual text entry into a pending [DraftAction].
+  _ida.Future<_i0z7h8rl.DraftAction> submitTextDraft(
+    String rawText, {
+    required String sourceType,
+  }) => caller.callServerEndpoint<_i0z7h8rl.DraftAction>(
+    'capture',
+    'submitTextDraft',
+    {
+      'rawText': rawText,
+      'sourceType': sourceType,
+    },
+  );
+
+  /// Accepts recorded voice audio bytes, transcribes via Gnani Vachana STT v3
+  /// with live shop keyterms, verifies extracted items, and stores a pending [DraftAction].
+  _ida.Future<_i0z7h8rl.DraftAction> submitVoiceDraft(
+    _idt.ByteData audioBytes,
+    String fileExtension, {
+    String? languageCode,
+  }) => caller.callServerEndpoint<_i0z7h8rl.DraftAction>(
+    'capture',
+    'submitVoiceDraft',
+    {
+      'audioBytes': audioBytes,
+      'fileExtension': fileExtension,
+      'languageCode': languageCode,
+    },
+  );
+
+  /// Lists all pending drafts for the authenticated shop, newest first.
+  _ida.Future<List<_i0z7h8rl.DraftAction>> listPendingDrafts() =>
+      caller.callServerEndpoint<List<_i0z7h8rl.DraftAction>>(
+        'capture',
+        'listPendingDrafts',
+        {},
+      );
+
+  /// Dismisses a pending draft belonging to the caller's shop.
+  _ida.Future<_i0z7h8rl.DraftAction> dismissDraft(int draftId) =>
+      caller.callServerEndpoint<_i0z7h8rl.DraftAction>(
+        'capture',
+        'dismissDraft',
+        {'draftId': draftId},
+      );
+
+  /// Commits a reviewed draft atomically via [AtomicOpsService.confirmDraftAction].
+  _ida.Future<_i0fsr9c2.ActivityLog> confirmDraft(
+    _io9ksim7.DraftCommitInput input,
+  ) => caller.callServerEndpoint<_i0fsr9c2.ActivityLog>(
+    'capture',
+    'confirmDraft',
+    {'input': input},
+  );
+}
+
+/// Inventory catalog, aliases, and quick stock adjustment endpoint.
+/// {@category Endpoint}
+class EndpointCatalog extends _isc.EndpointRef {
+  EndpointCatalog(_isc.EndpointCaller caller) : super(caller);
+
+  @override
+  String get name => 'catalog';
+
+  /// Lists products for the caller's shop with optional search and low-stock
+  /// filtering. Search matches both product name and Hinglish aliases.
+  _ida.Future<List<_invkcfhi.Product>> listProducts({
+    String? query,
+    required bool lowStockOnly,
+  }) => caller.callServerEndpoint<List<_invkcfhi.Product>>(
+    'catalog',
+    'listProducts',
+    {
+      'query': query,
+      'lowStockOnly': lowStockOnly,
+    },
+  );
+
+  /// Creates or updates a [Product] strictly scoped to the caller's shop.
+  _ida.Future<_invkcfhi.Product> upsertProduct(_invkcfhi.Product product) =>
+      caller.callServerEndpoint<_invkcfhi.Product>(
+        'catalog',
+        'upsertProduct',
+        {'product': product},
+      );
+
+  /// Atomically adjusts a product's stock by [deltaQty] and records a
+  /// reversible `stock_adjust` [ActivityLog].
+  _ida.Future<_invkcfhi.Product> adjustStock(
+    int productId,
+    double deltaQty, {
+    String? note,
+  }) => caller.callServerEndpoint<_invkcfhi.Product>(
+    'catalog',
+    'adjustStock',
+    {
+      'productId': productId,
+      'deltaQty': deltaQty,
+      'note': note,
+    },
+  );
+
+  /// Deletes a product belonging to the caller's shop.
+  _ida.Future<bool> deleteProduct(int productId) =>
+      caller.callServerEndpoint<bool>(
+        'catalog',
+        'deleteProduct',
+        {'productId': productId},
+      );
+}
+
+/// Customer udhaar (khata) ledger, payments, and polite WhatsApp reminders.
+/// {@category Endpoint}
+class EndpointKhata extends _isc.EndpointRef {
+  EndpointKhata(_isc.EndpointCaller caller) : super(caller);
+
+  @override
+  String get name => 'khata';
+
+  /// Lists customers for the caller's shop with optional search and overdue
+  /// filtering.
+  _ida.Future<List<_i64qxa41.Customer>> listCustomers({
+    String? query,
+    required bool overdueOnly,
+  }) => caller.callServerEndpoint<List<_i64qxa41.Customer>>(
+    'khata',
+    'listCustomers',
+    {
+      'query': query,
+      'overdueOnly': overdueOnly,
+    },
+  );
+
+  /// Creates or updates a [Customer] strictly scoped to the caller's shop.
+  _ida.Future<_i64qxa41.Customer> upsertCustomer(_i64qxa41.Customer customer) =>
+      caller.callServerEndpoint<_i64qxa41.Customer>(
+        'khata',
+        'upsertCustomer',
+        {'customer': customer},
+      );
+
+  /// Returns chronological ledger entries (newest first) for [customerId].
+  _ida.Future<List<_i53davng.LedgerEntry>> listLedgerEntries(int customerId) =>
+      caller.callServerEndpoint<List<_i53davng.LedgerEntry>>(
+        'khata',
+        'listLedgerEntries',
+        {'customerId': customerId},
+      );
+
+  /// Atomically records a payment against [customerId]'s balance, writes a
+  /// reversible [ActivityLog], and broadcasts a live [SyncEvent].
+  _ida.Future<_i53davng.LedgerEntry> recordPayment(
+    int customerId,
+    double amount, {
+    String? note,
+  }) => caller.callServerEndpoint<_i53davng.LedgerEntry>(
+    'khata',
+    'recordPayment',
+    {
+      'customerId': customerId,
+      'amount': amount,
+      'note': note,
+    },
+  );
+
+  /// Generates a polite, itemized WhatsApp reminder draft (`wa.me` deep link)
+  /// for [customerId].
+  _ida.Future<_ix1bxl47.ReminderDraft> generateReminder(
+    int customerId, {
+    required String tone,
+    required String language,
+  }) => caller.callServerEndpoint<_ix1bxl47.ReminderDraft>(
+    'khata',
+    'generateReminder',
+    {
+      'customerId': customerId,
+      'tone': tone,
+      'language': language,
+    },
+  );
+}
+
+/// Order listing, line-item inspection, status progression, and cancellation.
+/// {@category Endpoint}
+class EndpointOrder extends _isc.EndpointRef {
+  EndpointOrder(_isc.EndpointCaller caller) : super(caller);
+
+  @override
+  String get name => 'order';
+
+  /// Lists orders for the caller's shop, optionally filtered by [status].
+  _ida.Future<List<_ijdnlzng.ShopOrder>> listOrders({String? status}) =>
+      caller.callServerEndpoint<List<_ijdnlzng.ShopOrder>>(
+        'order',
+        'listOrders',
+        {'status': status},
+      );
+
+  /// Returns all [OrderItem] rows for [orderId] after verifying ownership.
+  _ida.Future<List<_iawxb2tj.OrderItem>> listOrderItems(int orderId) =>
+      caller.callServerEndpoint<List<_iawxb2tj.OrderItem>>(
+        'order',
+        'listOrderItems',
+        {'orderId': orderId},
+      );
+
+  /// Advances or changes an order's fulfillment status, logging an
+  /// `order_status` [ActivityLog] and broadcasting a live [SyncEvent].
+  _ida.Future<_ijdnlzng.ShopOrder> updateOrderStatus(
+    int orderId,
+    String newStatus,
+  ) => caller.callServerEndpoint<_ijdnlzng.ShopOrder>(
+    'order',
+    'updateOrderStatus',
+    {
+      'orderId': orderId,
+      'newStatus': newStatus,
+    },
+  );
+
+  /// Atomically cancels [orderId], restores stock for all its line items,
+  /// reverses any linked credit ledger charge, logs the action, and broadcasts
+  /// a live [SyncEvent].
+  _ida.Future<_ijdnlzng.ShopOrder> cancelOrder(
+    int orderId, {
+    String? reason,
+  }) => caller.callServerEndpoint<_ijdnlzng.ShopOrder>(
+    'order',
+    'cancelOrder',
+    {
+      'orderId': orderId,
+      'reason': reason,
+    },
+  );
+}
+
+/// Core shop profile, daily pulse summary, activity log, and undo endpoint.
+/// {@category Endpoint}
+class EndpointShop extends _isc.EndpointRef {
+  EndpointShop(_isc.EndpointCaller caller) : super(caller);
+
+  @override
+  String get name => 'shop';
+
+  /// Returns the authenticated caller's [Shop], auto-provisioning and seeding
+  /// "Sharma General Store" on first login.
+  _ida.Future<_iw9syo6l.Shop> getCurrentShop() =>
+      caller.callServerEndpoint<_iw9syo6l.Shop>(
+        'shop',
+        'getCurrentShop',
+        {},
+      );
+
+  /// Updates mutable shop profile settings for the caller's shop.
+  _ida.Future<_iw9syo6l.Shop> updateShop(
+    String name,
+    String defaultLanguage,
+    double defaultCreditLimit,
+    String? phone,
+  ) => caller.callServerEndpoint<_iw9syo6l.Shop>(
+    'shop',
+    'updateShop',
+    {
+      'name': name,
+      'defaultLanguage': defaultLanguage,
+      'defaultCreditLimit': defaultCreditLimit,
+      'phone': phone,
+    },
+  );
+
+  /// Computes the action-first daily operational summary for Today's Pulse.
+  _ida.Future<_ivnhs6hy.PulseSummary> getPulseSummary() =>
+      caller.callServerEndpoint<_ivnhs6hy.PulseSummary>(
+        'shop',
+        'getPulseSummary',
+        {},
+      );
+
+  /// Lists recent immutable activity log entries for the caller's shop.
+  _ida.Future<List<_i0fsr9c2.ActivityLog>> listActivityLogs({
+    required int limit,
+  }) => caller.callServerEndpoint<List<_i0fsr9c2.ActivityLog>>(
+    'shop',
+    'listActivityLogs',
+    {'limit': limit},
+  );
+
+  /// Atomically reverts an [ActivityLog] entry owned by the caller's shop.
+  _ida.Future<_i0fsr9c2.ActivityLog> undoActivity(int activityId) =>
+      caller.callServerEndpoint<_i0fsr9c2.ActivityLog>(
+        'shop',
+        'undoActivity',
+        {'activityId': activityId},
+      );
+}
+
+/// Real-time Serverpod Stream endpoint pushing shop mutations to all connected
+/// mobile and web devices in under 1 second.
+/// {@category Endpoint}
+class EndpointSync extends _isc.EndpointRef {
+  EndpointSync(_isc.EndpointCaller caller) : super(caller);
+
+  @override
+  String get name => 'sync';
+
+  /// Yields an initial `connected` heartbeat followed by live [SyncEvent]s
+  /// scoped strictly to the authenticated caller's shop channel.
+  _ida.Stream<_itkrnvpb.SyncEvent> watchShopEvents() =>
+      caller.callStreamingServerEndpoint<
+        _ida.Stream<_itkrnvpb.SyncEvent>,
+        _itkrnvpb.SyncEvent
+      >(
+        'sync',
+        'watchShopEvents',
+        {},
+        {},
+      );
+}
+
 /// This is an example endpoint that returns a greeting message through
 /// its [hello] method.
 /// {@category Endpoint}
@@ -412,6 +754,18 @@ class Client extends _isc.ServerpodClientShared {
 
   late final EndpointJwtRefresh jwtRefresh = EndpointJwtRefresh(this);
 
+  late final EndpointCapture capture = EndpointCapture(this);
+
+  late final EndpointCatalog catalog = EndpointCatalog(this);
+
+  late final EndpointKhata khata = EndpointKhata(this);
+
+  late final EndpointOrder order = EndpointOrder(this);
+
+  late final EndpointShop shop = EndpointShop(this);
+
+  late final EndpointSync sync = EndpointSync(this);
+
   late final EndpointGreeting greeting = EndpointGreeting(this);
 
   late final Modules modules = Modules(this);
@@ -420,6 +774,12 @@ class Client extends _isc.ServerpodClientShared {
   Map<String, _isc.EndpointRef> get endpointRefLookup => {
     'emailIdp': emailIdp,
     'jwtRefresh': jwtRefresh,
+    'capture': capture,
+    'catalog': catalog,
+    'khata': khata,
+    'order': order,
+    'shop': shop,
+    'sync': sync,
     'greeting': greeting,
   };
 

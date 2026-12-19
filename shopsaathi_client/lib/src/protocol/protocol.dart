@@ -16,6 +16,13 @@ import 'package:serverpod_auth_core_client/serverpod_auth_core_client.dart'
 import 'package:serverpod_auth_idp_client/serverpod_auth_idp_client.dart'
     as _iaic;
 import 'package:serverpod_client/serverpod_client.dart' as _isc;
+import 'package:shopsaathi_client/src/protocol/activity_log.dart' as _i0fsr9c2;
+import 'package:shopsaathi_client/src/protocol/customer.dart' as _i64qxa41;
+import 'package:shopsaathi_client/src/protocol/draft_action.dart' as _i0z7h8rl;
+import 'package:shopsaathi_client/src/protocol/ledger_entry.dart' as _i53davng;
+import 'package:shopsaathi_client/src/protocol/order_item.dart' as _iawxb2tj;
+import 'package:shopsaathi_client/src/protocol/product.dart' as _invkcfhi;
+import 'package:shopsaathi_client/src/protocol/shop_order.dart' as _ijdnlzng;
 import 'activity_log.dart' as _ipk33df5;
 import 'customer.dart' as _id4xn1l3;
 import 'draft_action.dart' as _i33fbxa4;
@@ -94,6 +101,13 @@ class Protocol extends _isc.SerializationManager
           _isc.getType<List<_i006nhlw.DraftCommitItem>>,
           _isc.getType<List<_i8ctgxfn.Product>>,
           _isc.getType<List<_id4xn1l3.Customer>>,
+          _isc.getType<List<_i0z7h8rl.DraftAction>>,
+          _isc.getType<List<_invkcfhi.Product>>,
+          _isc.getType<List<_i64qxa41.Customer>>,
+          _isc.getType<List<_i53davng.LedgerEntry>>,
+          _isc.getType<List<_ijdnlzng.ShopOrder>>,
+          _isc.getType<List<_iawxb2tj.OrderItem>>,
+          _isc.getType<List<_i0fsr9c2.ActivityLog>>,
         ],
         modules: const [
           _iaic.Protocol.new,
@@ -251,6 +265,48 @@ class Protocol extends _isc.SerializationManager
     if (t == List<_id4xn1l3.Customer>) {
       return (data as List)
               .map((e) => deserialize<_id4xn1l3.Customer>(e))
+              .toList()
+          as T;
+    }
+    if (t == List<_i0z7h8rl.DraftAction>) {
+      return (data as List)
+              .map((e) => deserialize<_i0z7h8rl.DraftAction>(e))
+              .toList()
+          as T;
+    }
+    if (t == List<_invkcfhi.Product>) {
+      return (data as List)
+              .map((e) => deserialize<_invkcfhi.Product>(e))
+              .toList()
+          as T;
+    }
+    if (t == List<_i64qxa41.Customer>) {
+      return (data as List)
+              .map((e) => deserialize<_i64qxa41.Customer>(e))
+              .toList()
+          as T;
+    }
+    if (t == List<_i53davng.LedgerEntry>) {
+      return (data as List)
+              .map((e) => deserialize<_i53davng.LedgerEntry>(e))
+              .toList()
+          as T;
+    }
+    if (t == List<_ijdnlzng.ShopOrder>) {
+      return (data as List)
+              .map((e) => deserialize<_ijdnlzng.ShopOrder>(e))
+              .toList()
+          as T;
+    }
+    if (t == List<_iawxb2tj.OrderItem>) {
+      return (data as List)
+              .map((e) => deserialize<_iawxb2tj.OrderItem>(e))
+              .toList()
+          as T;
+    }
+    if (t == List<_i0fsr9c2.ActivityLog>) {
+      return (data as List)
+              .map((e) => deserialize<_i0fsr9c2.ActivityLog>(e))
               .toList()
           as T;
     }
