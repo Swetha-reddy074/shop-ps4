@@ -5,6 +5,7 @@ import 'package:serverpod/serverpod.dart';
 
 import '../generated/protocol.dart';
 import '../services/atomic_ops_service.dart';
+import '../services/elevenlabs_stt_service.dart';
 import '../services/gnani_stt_service.dart';
 import '../services/guardrail_verifier_service.dart';
 import '../services/order_extractor_service.dart';
@@ -114,24 +115,35 @@ class CaptureEndpoint extends Endpoint {
       orderBy: (t) => t.name,
     );
 
-    final keyterms = GnaniSttService.buildShopKeyterms(
-      products: products,
-      customers: customers,
-    );
-
-    final sttResult = await GnaniSttService.transcribe(
-      session,
-      audioBytes: uint8Bytes,
-      fileExtension: normalizedExt,
-      languageCode: languageCode,
-      keyterms: keyterms,
-    );
+    String transcript;
+    if (ElevenLabsSttService.isConfigured(session)) {
+      final sttResult = await ElevenLabsSttService.transcribe(
+        session,
+        audioBytes: uint8Bytes,
+        fileExtension: normalizedExt,
+        languageCode: languageCode,
+      );
+      transcript = sttResult.transcript;
+    } else {
+      final keyterms = GnaniSttService.buildShopKeyterms(
+        products: products,
+        customers: customers,
+      );
+      final sttResult = await GnaniSttService.transcribe(
+        session,
+        audioBytes: uint8Bytes,
+        fileExtension: normalizedExt,
+        languageCode: languageCode,
+        keyterms: keyterms,
+      );
+      transcript = sttResult.transcript;
+    }
 
     return _buildAndSaveDraft(
       session,
       shopId: shopId,
       sourceType: 'voice',
-      rawText: sttResult.transcript,
+      rawText: transcript,
       audioStoragePath: savedStoragePath,
       preloadedProducts: products,
       preloadedCustomers: customers,

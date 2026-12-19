@@ -7,13 +7,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:record/record.dart';
 import 'package:shopsaathi_client/shopsaathi_client.dart';
 
-import '../client.dart';
 import '../core/theme/app_theme.dart';
 import '../core/utils/formatters.dart';
 import '../core/widgets/status_widgets.dart';
 import '../models/draft_view_model.dart';
 import '../providers/shop_providers.dart';
 import '../services/audio_recorder_service.dart';
+import '../services/shop_api.dart';
 
 const List<(String, String)> _captureLanguages = [
   ('indic-auto', 'Auto (Hinglish)'),
@@ -95,7 +95,7 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
       _captureFeedback = null;
     });
     try {
-      await client.capture.submitTextDraft(
+      await ShopApi.submitTextDraft(
         text,
         sourceType: 'whatsapp_paste',
       );
@@ -192,7 +192,7 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
     try {
       final wavBytes = await _recorder.stopAndBuildWav();
       final language = ref.read(captureLanguageProvider);
-      await client.capture.submitVoiceDraft(
+      await ShopApi.submitVoiceDraft(
         wavBytes,
         'wav',
         languageCode: language,
@@ -227,7 +227,7 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
 
   Future<void> _handleConfirmUndo(int activityId, String summary) async {
     try {
-      await client.shop.undoActivity(activityId);
+      await ShopApi.undoActivity(activityId);
       invalidateShopData(ref);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -757,7 +757,7 @@ class _DraftActionCardState extends State<_DraftActionCard> {
     if (id == null || _busy) return;
     setState(() => _busy = true);
     try {
-      await client.capture.dismissDraft(id);
+      await ShopApi.dismissDraft(id);
       widget.onDismissed();
     } catch (e) {
       if (mounted) {
@@ -838,7 +838,7 @@ class _DraftActionCardState extends State<_DraftActionCard> {
 
     setState(() => _busy = true);
     try {
-      final log = await client.capture.confirmDraft(commitInput);
+      final log = await ShopApi.confirmDraft(commitInput);
       widget.onConfirmed(log);
     } catch (e) {
       if (mounted) {

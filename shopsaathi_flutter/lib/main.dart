@@ -6,7 +6,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'client.dart';
 import 'core/theme/app_theme.dart';
 import 'screens/app_shell.dart';
-import 'screens/sign_in_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -28,9 +27,7 @@ class ShopSaathiApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: ShopTheme.light(),
       themeMode: ThemeMode.light,
-      home: const SignInScreen(
-        child: AppShell(),
-      ),
+      home: const AppShell(),
     );
   }
 }

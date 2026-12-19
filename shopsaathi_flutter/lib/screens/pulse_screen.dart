@@ -4,12 +4,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shopsaathi_client/shopsaathi_client.dart';
 
-import '../client.dart';
+import '../services/shop_api.dart';
 import '../core/theme/app_theme.dart';
 import '../core/utils/formatters.dart';
+import '../core/utils/whatsapp_helpers.dart';
 import '../core/widgets/status_widgets.dart';
 import '../providers/shop_providers.dart';
 import 'khata_screen.dart';
+import 'quick_bill_sheet.dart';
 
 class PulseScreen extends ConsumerStatefulWidget {
   const PulseScreen({super.key});
@@ -26,7 +28,7 @@ class _PulseScreenState extends ConsumerState<PulseScreen> {
     if (id == null || _restockingIds.contains(id)) return;
     setState(() => _restockingIds.add(id));
     try {
-      await client.catalog.adjustStock(
+      await ShopApi.adjustStock(
         id,
         10,
         note: 'Quick restock from Today\'s Pulse',
@@ -68,6 +70,7 @@ class _PulseScreenState extends ConsumerState<PulseScreen> {
       color: ShopColors.primary,
       onRefresh: () async {
         ref.invalidate(pulseSummaryProvider);
+        ref.invalidate(todayGallaProvider);
         ref.invalidate(pendingDraftsProvider);
         await ref.read(pulseSummaryProvider.future);
       },
@@ -119,78 +122,208 @@ class _PulseScreenState extends ConsumerState<PulseScreen> {
                       ),
                     ),
 
-                    // Hero Quick Capture bar
-                    SectionCard(
-                      color: ShopColors.primary,
-                      borderColor: ShopColors.primaryDark,
-                      onTap: () => ref
-                          .read(selectedTabProvider.notifier)
-                          .select(ShopTab.inbox),
-                      padding: const EdgeInsets.all(18),
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 50,
-                            height: 50,
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.16),
-                              borderRadius: BorderRadius.circular(14),
+                    // Hero Quick Bill + WhatsApp Order actions
+                    Row(
+                      children: [
+                        Expanded(
+                          child: FilledButton.icon(
+                            style: FilledButton.styleFrom(
+                              backgroundColor: ShopColors.primary,
+                              minimumSize: const Size.fromHeight(54),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14),
+                              ),
                             ),
-                            child: const Icon(
-                              Icons.mic_rounded,
-                              color: Colors.white,
-                              size: 26,
+                            onPressed: () => showQuickBillSheet(context),
+                            icon: const Icon(Icons.point_of_sale_rounded),
+                            label: const Text(
+                              'Quick Bill (POS)',
+                              style: TextStyle(fontWeight: FontWeight.w700),
                             ),
                           ),
-                          const SizedBox(width: 14),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const Text(
-                                  'Speak Hinglish or Paste WhatsApp',
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                                const SizedBox(height: 3),
-                                Text(
-                                  pulse.pendingDraftsCount > 0
-                                      ? '${pulse.pendingDraftsCount} draft${pulse.pendingDraftsCount == 1 ? '' : 's'} waiting for your 1-tap review'
-                                      : 'Turn messy orders into verified drafts instantly',
-                                  style: TextStyle(
-                                    color: Colors.white.withValues(alpha: 0.85),
-                                    fontSize: 13,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 8,
-                            ),
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: const Text(
-                              'Capture',
-                              style: TextStyle(
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: ShopColors.primary,
+                              side: const BorderSide(
                                 color: ShopColors.primary,
+                                width: 1.4,
+                              ),
+                              minimumSize: const Size.fromHeight(54),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                            ),
+                            onPressed: () => ref
+                                .read(selectedTabProvider.notifier)
+                                .select(ShopTab.inbox),
+                            icon: const Icon(Icons.chat_outlined),
+                            label: Text(
+                              pulse.pendingDraftsCount > 0
+                                  ? 'Review (${pulse.pendingDraftsCount})'
+                                  : 'WhatsApp / Voice',
+                              style: const TextStyle(
                                 fontWeight: FontWeight.w700,
-                                fontSize: 13,
                               ),
                             ),
                           ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 12),
+
+                    // Today's Galla (Cash / UPI / Udhaar Register)
+                    Builder(
+                      builder: (context) {
+                        final galla = ref.watch(todayGallaProvider).value;
+                        final cash = galla?.$1 ?? 0;
+                        final upi = galla?.$2 ?? 0;
+                        final credit = galla?.$3 ?? 0;
+                        final count = galla?.$4 ?? pulse.todayOrdersCount;
+                        final shopName =
+                            ref.watch(currentShopProvider).value?.name ??
+                            'Sharma General Store';
+
+                        return SectionCard(
+                          padding: const EdgeInsets.all(14),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  const Icon(
+                                    Icons.account_balance_outlined,
+                                    size: 18,
+                                    color: ShopColors.primary,
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    "Today's Galla (Cash Register)",
+                                    style: theme.textTheme.titleSmall,
+                                  ),
+                                  const Spacer(),
+                                  TextButton.icon(
+                                    style: TextButton.styleFrom(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                        vertical: 4,
+                                      ),
+                                      minimumSize: Size.zero,
+                                      tapTargetSize:
+                                          MaterialTapTargetSize.shrinkWrap,
+                                    ),
+                                    onPressed: () => shareOnWhatsApp(
+                                      context,
+                                      message: formatDailyGallaSummary(
+                                        shopName: shopName,
+                                        cashTotal: cash,
+                                        upiTotal: upi,
+                                        creditTotal: credit,
+                                        totalReceivables:
+                                            pulse.totalReceivables,
+                                        ordersCount: count,
+                                        lowStockCount: pulse.lowStockCount,
+                                      ),
+                                    ),
+                                    icon: const Icon(
+                                      Icons.share_rounded,
+                                      size: 15,
+                                    ),
+                                    label: const Text(
+                                      'Share Summary',
+                                      style: TextStyle(fontSize: 12),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 10),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: _GallaPill(
+                                      label: 'Cash',
+                                      value: formatRupees(cash),
+                                      color: ShopColors.forest,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: _GallaPill(
+                                      label: 'UPI',
+                                      value: formatRupees(upi),
+                                      color: ShopColors.primary,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: _GallaPill(
+                                      label: 'Udhaar',
+                                      value: formatRupees(credit),
+                                      color: ShopColors.terracotta,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              if (pulse.lowStockProducts.isNotEmpty) ...[
+                                const SizedBox(height: 10),
+                                const Divider(height: 1),
+                                const SizedBox(height: 8),
+                                Row(
+                                  children: [
+                                    const Icon(
+                                      Icons.local_shipping_outlined,
+                                      size: 16,
+                                      color: ShopColors.amber,
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Expanded(
+                                      child: Text(
+                                        '${pulse.lowStockProducts.length} item${pulse.lowStockProducts.length == 1 ? '' : 's'} running low',
+                                        style: const TextStyle(
+                                          fontSize: 12.5,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ),
+                                    TextButton.icon(
+                                      style: TextButton.styleFrom(
+                                        foregroundColor: ShopColors.amber,
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 8,
+                                          vertical: 4,
+                                        ),
+                                        minimumSize: Size.zero,
+                                        tapTargetSize:
+                                            MaterialTapTargetSize.shrinkWrap,
+                                      ),
+                                      onPressed: () => shareOnWhatsApp(
+                                        context,
+                                        message: formatSupplierReorder(
+                                          shopName: shopName,
+                                          lowStockProducts:
+                                              pulse.lowStockProducts,
+                                        ),
+                                      ),
+                                      icon: const Icon(
+                                        Icons.send_rounded,
+                                        size: 14,
+                                      ),
+                                      label: const Text(
+                                        'Order from Supplier',
+                                        style: TextStyle(fontSize: 12),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ],
+                          ),
+                        );
+                      },
+                    ),
+                    const SizedBox(height: 14),
 
                     // KPI Strip (2x2 mobile, 4-column desktop)
                     LayoutBuilder(
@@ -529,5 +662,53 @@ class _PulseScreenState extends ConsumerState<PulseScreen> {
       return 'Everything looks calm and in sync.';
     }
     return 'Focus list: ${parts.join(' · ')}.';
+  }
+}
+
+class _GallaPill extends StatelessWidget {
+  const _GallaPill({
+    required this.label,
+    required this.value,
+    required this.color,
+  });
+
+  final String label;
+  final String value;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: color.withValues(alpha: 0.22)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              color: color,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w800,
+              color: color,
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }

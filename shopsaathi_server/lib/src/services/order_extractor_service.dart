@@ -842,7 +842,7 @@ class OrderExtractorService {
   }) async {
     final uri = Uri.parse(
       'https://generativelanguage.googleapis.com/v1beta/models/'
-      'gemini-2.0-flash:generateContent?key=${Uri.encodeQueryComponent(apiKey)}',
+      'gemini-3.5-flash-lite:generateContent?key=${Uri.encodeQueryComponent(apiKey)}',
     );
     final payload = {
       'contents': [

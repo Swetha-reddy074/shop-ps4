@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shopsaathi_client/shopsaathi_client.dart';
 
-import '../client.dart';
+import '../services/shop_api.dart';
 import '../core/theme/app_theme.dart';
 import '../core/utils/formatters.dart';
 import '../core/widgets/status_widgets.dart';
@@ -32,7 +32,7 @@ class _StockScreenState extends ConsumerState<StockScreen> {
     if (id == null || _busyIds.contains(id)) return;
     setState(() => _busyIds.add(id));
     try {
-      await client.catalog.adjustStock(
+      await ShopApi.adjustStock(
         id,
         delta,
         note: delta > 0 ? 'Quick add from Stock' : 'Quick minus from Stock',
@@ -199,7 +199,7 @@ class _StockScreenState extends ConsumerState<StockScreen> {
                               aliasesCsv: aliasesCtrl.text.trim(),
                               updatedAt: DateTime.now().toUtc(),
                             );
-                            await client.catalog.upsertProduct(product);
+                            await ShopApi.upsertProduct(product);
                             ref.invalidate(productsProvider);
                             ref.invalidate(allProductsProvider);
                             ref.invalidate(pulseSummaryProvider);

@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shopsaathi_client/shopsaathi_client.dart';
 
-import '../client.dart';
+import '../services/shop_api.dart';
 import '../core/theme/app_theme.dart';
 import '../core/utils/formatters.dart';
 import '../core/widgets/status_widgets.dart';
@@ -60,7 +60,7 @@ class _AuditScreenState extends ConsumerState<AuditScreen> {
 
     setState(() => _undoingIds.add(id));
     try {
-      await client.shop.undoActivity(id);
+      await ShopApi.undoActivity(id);
       invalidateShopData(ref);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shopsaathi_client/shopsaathi_client.dart';
 
-import '../client.dart';
+import '../services/shop_api.dart';
 import '../core/theme/app_theme.dart';
 import '../core/utils/formatters.dart';
 import '../core/widgets/status_widgets.dart';
@@ -35,7 +35,7 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
     if (id == null || _busyOrderIds.contains(id)) return;
     setState(() => _busyOrderIds.add(id));
     try {
-      await client.order.updateOrderStatus(id, nextStatus);
+      await ShopApi.updateOrderStatus(id, nextStatus);
       ref.invalidate(ordersProvider);
       ref.invalidate(pulseSummaryProvider);
       ref.invalidate(activityLogsProvider);
@@ -107,7 +107,7 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
 
     setState(() => _busyOrderIds.add(id));
     try {
-      await client.order.cancelOrder(
+      await ShopApi.cancelOrder(
         id,
         reason: reasonCtrl.text.trim().isEmpty ? null : reasonCtrl.text.trim(),
       );

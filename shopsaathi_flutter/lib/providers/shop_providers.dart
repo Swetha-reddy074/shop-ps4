@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shopsaathi_client/shopsaathi_client.dart';
 
-import '../client.dart';
+import '../services/shop_api.dart';
 
 /// Top-level navigation destinations in ShopSaathi.
 enum ShopTab { pulse, inbox, orders, stock, khata, audit }
@@ -98,25 +98,33 @@ final captureLanguageProvider =
       CaptureLanguageNotifier.new,
     );
 
-/// Current authenticated shop profile.
+/// Current shop profile (live Serverpod or local preview).
 final currentShopProvider = FutureProvider<Shop>((ref) async {
-  return client.shop.getCurrentShop();
+  return ShopApi.getCurrentShop();
 });
 
 /// Action-first Today's Pulse summary.
 final pulseSummaryProvider = FutureProvider<PulseSummary>((ref) async {
-  return client.shop.getPulseSummary();
+  return ShopApi.getPulseSummary();
 });
+
+/// Today's cash-register split (Cash / UPI / Udhaar).
+final todayGallaProvider =
+    FutureProvider<(double cash, double upi, double credit, int count)>((
+      ref,
+    ) async {
+      return ShopApi.getTodayGallaSplit();
+    });
 
 /// Pending DraftAction queue for Action Inbox.
 final pendingDraftsProvider = FutureProvider<List<DraftAction>>((ref) async {
-  return client.capture.listPendingDrafts();
+  return ShopApi.listPendingDrafts();
 });
 
 /// Live orders filtered by [orderStatusFilterProvider].
 final ordersProvider = FutureProvider<List<ShopOrder>>((ref) async {
   final status = ref.watch(orderStatusFilterProvider);
-  return client.order.listOrders(status: status);
+  return ShopApi.listOrders(status: status);
 });
 
 /// Order line items fetched lazily per order card.
@@ -124,14 +132,14 @@ final orderItemsProvider = FutureProvider.family<List<OrderItem>, int>((
   ref,
   orderId,
 ) async {
-  return client.order.listOrderItems(orderId);
+  return ShopApi.listOrderItems(orderId);
 });
 
 /// Filtered product catalog for Stock Quick Manager.
 final productsProvider = FutureProvider<List<Product>>((ref) async {
   final filter = ref.watch(productFilterProvider);
   final query = filter.query.trim();
-  return client.catalog.listProducts(
+  return ShopApi.listProducts(
     query: query.isEmpty ? null : query,
     lowStockOnly: filter.lowStockOnly,
   );
@@ -139,14 +147,14 @@ final productsProvider = FutureProvider<List<Product>>((ref) async {
 
 /// Full unfiltered product list used for Draft Card product pickers.
 final allProductsProvider = FutureProvider<List<Product>>((ref) async {
-  return client.catalog.listProducts(lowStockOnly: false);
+  return ShopApi.listProducts(lowStockOnly: false);
 });
 
 /// Filtered customer list for Khata screen.
 final customersProvider = FutureProvider<List<Customer>>((ref) async {
   final filter = ref.watch(customerFilterProvider);
   final query = filter.query.trim();
-  return client.khata.listCustomers(
+  return ShopApi.listCustomers(
     query: query.isEmpty ? null : query,
     overdueOnly: filter.overdueOnly,
   );
@@ -157,17 +165,18 @@ final ledgerEntriesProvider = FutureProvider.family<List<LedgerEntry>, int>((
   ref,
   customerId,
 ) async {
-  return client.khata.listLedgerEntries(customerId);
+  return ShopApi.listLedgerEntries(customerId);
 });
 
 /// Immutable activity audit timeline.
 final activityLogsProvider = FutureProvider<List<ActivityLog>>((ref) async {
-  return client.shop.listActivityLogs(limit: 40);
+  return ShopApi.listActivityLogs(limit: 40);
 });
 
 /// Helper to invalidate all shop data after a major mutation (e.g. Undo / Confirm).
 void invalidateShopData(WidgetRef ref) {
   ref.invalidate(pulseSummaryProvider);
+  ref.invalidate(todayGallaProvider);
   ref.invalidate(pendingDraftsProvider);
   ref.invalidate(ordersProvider);
   ref.invalidate(orderItemsProvider);

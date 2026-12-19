@@ -4,7 +4,7 @@ import 'dart:math';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shopsaathi_client/shopsaathi_client.dart';
 
-import '../client.dart';
+import '../services/shop_api.dart';
 import 'shop_providers.dart';
 
 /// Current state of the live Serverpod Stream connection for this shop.
@@ -78,7 +78,7 @@ class SyncStatusNotifier extends Notifier<SyncStatusState> {
     _subscription?.cancel();
 
     try {
-      final stream = client.sync.watchShopEvents();
+      final stream = ShopApi.watchShopEvents();
       _subscription = stream.listen(
         _handleEvent,
         onError: (_) {

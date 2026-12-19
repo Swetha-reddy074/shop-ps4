@@ -11,6 +11,7 @@ import '../core/utils/formatters.dart';
 import '../core/widgets/status_widgets.dart';
 import '../providers/shop_providers.dart';
 import '../providers/sync_provider.dart';
+import '../services/shop_api.dart';
 import 'audit_screen.dart';
 import 'inbox_screen.dart';
 import 'khata_screen.dart';
@@ -157,7 +158,7 @@ class _AppShellState extends ConsumerState<AppShell> {
                               shop.defaultCreditLimit;
                           setModalState(() => saving = true);
                           try {
-                            await client.shop.updateShop(
+                            await ShopApi.updateShop(
                               name,
                               selectedLang,
                               limit < 0 ? 0 : limit,
@@ -234,11 +235,11 @@ class _AppShellState extends ConsumerState<AppShell> {
 
     final title = switch (tab) {
       ShopTab.pulse => shopName,
-      ShopTab.inbox => 'Action Inbox',
-      ShopTab.orders => 'Live Orders',
-      ShopTab.stock => 'Stock Manager',
-      ShopTab.khata => 'Customer Khata',
-      ShopTab.audit => 'Activity & Undo',
+      ShopTab.inbox => 'Take Order (WhatsApp / Voice)',
+      ShopTab.orders => 'Orders',
+      ShopTab.stock => 'Items & Stock',
+      ShopTab.khata => 'Customer Udhaar',
+      ShopTab.audit => 'History & Undo',
     };
 
     final appBar = AppBar(
@@ -329,22 +330,24 @@ class _AppShellState extends ConsumerState<AppShell> {
                 title: Text('Activity & Undo'),
               ),
             ),
-            const PopupMenuDivider(),
-            const PopupMenuItem(
-              value: 'signout',
-              child: ListTile(
-                dense: true,
-                contentPadding: EdgeInsets.zero,
-                leading: Icon(
-                  Icons.logout_rounded,
-                  color: ShopColors.terracotta,
-                ),
-                title: Text(
-                  'Sign out',
-                  style: TextStyle(color: ShopColors.terracotta),
+            if (ShopApi.isLiveBackend) ...[
+              const PopupMenuDivider(),
+              const PopupMenuItem(
+                value: 'signout',
+                child: ListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(
+                    Icons.logout_rounded,
+                    color: ShopColors.terracotta,
+                  ),
+                  title: Text(
+                    'Sign out',
+                    style: TextStyle(color: ShopColors.terracotta),
+                  ),
                 ),
               ),
-            ),
+            ],
           ],
         ),
         const SizedBox(width: 4),
@@ -386,20 +389,20 @@ class _AppShellState extends ConsumerState<AppShell> {
               ),
               destinations: [
                 const NavigationRailDestination(
-                  icon: Icon(Icons.wb_sunny_outlined),
-                  selectedIcon: Icon(Icons.wb_sunny_rounded),
-                  label: Text('Pulse'),
+                  icon: Icon(Icons.home_outlined),
+                  selectedIcon: Icon(Icons.home_rounded),
+                  label: Text('Home'),
                 ),
                 NavigationRailDestination(
                   icon: _DraftBadgeIcon(
-                    icon: Icons.inbox_outlined,
+                    icon: Icons.add_shopping_cart_outlined,
                     count: draftsCount,
                   ),
                   selectedIcon: _DraftBadgeIcon(
-                    icon: Icons.inbox_rounded,
+                    icon: Icons.add_shopping_cart_rounded,
                     count: draftsCount,
                   ),
-                  label: const Text('Inbox'),
+                  label: const Text('Take Order'),
                 ),
                 const NavigationRailDestination(
                   icon: Icon(Icons.receipt_long_outlined),
@@ -409,17 +412,17 @@ class _AppShellState extends ConsumerState<AppShell> {
                 const NavigationRailDestination(
                   icon: Icon(Icons.inventory_2_outlined),
                   selectedIcon: Icon(Icons.inventory_2_rounded),
-                  label: Text('Stock'),
+                  label: Text('Items'),
                 ),
                 const NavigationRailDestination(
                   icon: Icon(Icons.account_balance_wallet_outlined),
                   selectedIcon: Icon(Icons.account_balance_wallet_rounded),
-                  label: Text('Khata'),
+                  label: Text('Udhaar'),
                 ),
                 const NavigationRailDestination(
                   icon: Icon(Icons.history_outlined),
                   selectedIcon: Icon(Icons.history_rounded),
-                  label: Text('Audit'),
+                  label: Text('History'),
                 ),
               ],
             ),
@@ -471,20 +474,20 @@ class _AppShellState extends ConsumerState<AppShell> {
               ref.read(selectedTabProvider.notifier).select(mobileTabs[idx]),
           destinations: [
             const NavigationDestination(
-              icon: Icon(Icons.wb_sunny_outlined),
-              selectedIcon: Icon(Icons.wb_sunny_rounded),
-              label: 'Pulse',
+              icon: Icon(Icons.home_outlined),
+              selectedIcon: Icon(Icons.home_rounded),
+              label: 'Home',
             ),
             NavigationDestination(
               icon: _DraftBadgeIcon(
-                icon: Icons.inbox_outlined,
+                icon: Icons.add_shopping_cart_outlined,
                 count: draftsCount,
               ),
               selectedIcon: _DraftBadgeIcon(
-                icon: Icons.inbox_rounded,
+                icon: Icons.add_shopping_cart_rounded,
                 count: draftsCount,
               ),
-              label: 'Inbox',
+              label: 'Order',
             ),
             const NavigationDestination(
               icon: Icon(Icons.receipt_long_outlined),
@@ -494,12 +497,12 @@ class _AppShellState extends ConsumerState<AppShell> {
             const NavigationDestination(
               icon: Icon(Icons.inventory_2_outlined),
               selectedIcon: Icon(Icons.inventory_2_rounded),
-              label: 'Stock',
+              label: 'Items',
             ),
             const NavigationDestination(
               icon: Icon(Icons.account_balance_wallet_outlined),
               selectedIcon: Icon(Icons.account_balance_wallet_rounded),
-              label: 'Khata',
+              label: 'Udhaar',
             ),
           ],
         ),

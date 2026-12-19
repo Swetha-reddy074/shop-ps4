@@ -6,7 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shopsaathi_client/shopsaathi_client.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../client.dart';
+import '../services/shop_api.dart';
 import '../core/theme/app_theme.dart';
 import '../core/utils/formatters.dart';
 import '../core/widgets/status_widgets.dart';
@@ -96,7 +96,7 @@ class _KhataScreenState extends ConsumerState<KhataScreen> {
                               double.tryParse(limitCtrl.text.trim()) ?? 3000;
                           setModalState(() => saving = true);
                           try {
-                            await client.khata.upsertCustomer(
+                            await ShopApi.upsertCustomer(
                               Customer(
                                 id: existing?.id,
                                 shopId: existing?.shopId ?? 0,
@@ -184,6 +184,26 @@ class _KhataScreenState extends ConsumerState<KhataScreen> {
                     prefixIcon: Icon(Icons.currency_rupee_rounded),
                   ),
                 ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    for (final preset in <double>[100, 500])
+                      ActionChip(
+                        label: Text('₹${preset.toInt()}'),
+                        onPressed: () {
+                          amountCtrl.text = preset.toInt().toString();
+                        },
+                      ),
+                    if (customer.balanceDue > 0)
+                      ActionChip(
+                        label: Text('Full (${formatRupees(customer.balanceDue)})'),
+                        onPressed: () {
+                          amountCtrl.text = formatQty(customer.balanceDue);
+                        },
+                      ),
+                  ],
+                ),
                 const SizedBox(height: 10),
                 TextField(
                   controller: noteCtrl,
@@ -211,7 +231,7 @@ class _KhataScreenState extends ConsumerState<KhataScreen> {
                           }
                           setModalState(() => saving = true);
                           try {
-                            await client.khata.recordPayment(
+                            await ShopApi.recordPayment(
                               id,
                               amount,
                               note: noteCtrl.text.trim().isEmpty
@@ -726,7 +746,7 @@ class _ReminderSheetState extends State<_ReminderSheet> {
       _error = null;
     });
     try {
-      final draft = await client.khata.generateReminder(
+      final draft = await ShopApi.generateReminder(
         widget.customer.id!,
         tone: _tone,
         language: _language,
