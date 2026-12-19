@@ -1,0 +1,18 @@
+### Represents an inventory product belonging to a shop.
+class: Product
+table: product
+fields:
+  shopId: int
+  name: String
+  unit: String
+  price: double
+  stockQty: double
+  lowStockThreshold: double
+  aliasesCsv: String
+  updatedAt: DateTime
+indexes:
+  product_shop_idx:
+    fields: shopId
+  product_shop_name_idx:
+    fields: shopId, name
+    unique: true

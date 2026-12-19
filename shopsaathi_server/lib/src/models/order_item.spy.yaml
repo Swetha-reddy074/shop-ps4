@@ -1,0 +1,15 @@
+### Line item within a confirmed ShopOrder.
+class: OrderItem
+table: order_item
+fields:
+  shopId: int
+  orderId: int
+  productId: int
+  productName: String
+  quantity: double
+  unit: String
+  unitPrice: double
+  lineTotal: double
+indexes:
+  order_item_order_idx:
+    fields: orderId

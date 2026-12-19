@@ -1,0 +1,11 @@
+### Itemized relationship-safe WhatsApp reminder draft.
+class: ReminderDraft
+fields:
+  customerId: int
+  customerName: String
+  phone: String?
+  balanceDue: double
+  tone: String
+  language: String
+  message: String
+  whatsappUrl: String?

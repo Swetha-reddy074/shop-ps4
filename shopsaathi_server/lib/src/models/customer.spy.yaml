@@ -1,0 +1,15 @@
+### Represents a shop customer with optional udhaar credit tracking.
+class: Customer
+table: customer
+fields:
+  shopId: int
+  name: String
+  phone: String?
+  balanceDue: double
+  creditLimit: double
+  lastActivityAt: DateTime
+indexes:
+  customer_shop_idx:
+    fields: shopId
+  customer_shop_name_idx:
+    fields: shopId, name

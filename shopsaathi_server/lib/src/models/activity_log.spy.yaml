@@ -1,0 +1,18 @@
+### Immutable audit log entry supporting 1-tap undo.
+class: ActivityLog
+table: activity_log
+fields:
+  shopId: int
+  actorId: String
+  actionType: String
+  entityType: String
+  entityId: int
+  summary: String
+  beforeJson: String
+  afterJson: String
+  sourceSnippet: String?
+  isReverted: bool
+  createdAt: DateTime
+indexes:
+  activity_shop_created_idx:
+    fields: shopId, createdAt

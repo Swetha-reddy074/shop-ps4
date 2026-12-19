@@ -1,0 +1,8 @@
+### Typed line item edit supplied when confirming a DraftAction.
+class: DraftCommitItem
+fields:
+  productId: int
+  productName: String?
+  quantity: double
+  unit: String
+  unitPrice: double

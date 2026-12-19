@@ -1,0 +1,13 @@
+### Verified parsed line item produced by extractor and guardrail verifier.
+class: ParsedDraftItem
+fields:
+  rawName: String
+  quantity: double
+  unit: String
+  matchedProductId: int?
+  matchedProductName: String?
+  unitPrice: double?
+  matchScore: double
+  matchStatus: String
+  warning: String?
+  stockQty: double?

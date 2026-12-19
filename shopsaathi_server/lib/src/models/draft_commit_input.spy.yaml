@@ -1,0 +1,12 @@
+### Typed confirmation payload supplied when committing a DraftAction.
+class: DraftCommitInput
+fields:
+  draftId: int
+  intentType: String
+  customerId: int?
+  customerName: String?
+  paymentMode: String
+  paymentAmount: double?
+  note: String?
+  dueDate: DateTime?
+  items: List<DraftCommitItem>

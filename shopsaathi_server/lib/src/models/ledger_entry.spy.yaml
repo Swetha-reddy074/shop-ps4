@@ -1,0 +1,14 @@
+### Customer khata ledger entry (positive = owes more, negative = paid/reversed).
+class: LedgerEntry
+table: ledger_entry
+fields:
+  shopId: int
+  customerId: int
+  orderId: int?
+  entryType: String
+  amount: double
+  note: String
+  createdAt: DateTime
+indexes:
+  ledger_shop_customer_idx:
+    fields: shopId, customerId

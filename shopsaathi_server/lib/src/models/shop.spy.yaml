@@ -1,0 +1,13 @@
+### Represents a tenant shop in ShopSaathi.
+class: Shop
+table: shop
+fields:
+  name: String
+  ownerUserId: String
+  defaultLanguage: String
+  defaultCreditLimit: double
+  phone: String?
+  createdAt: DateTime
+indexes:
+  shop_owner_idx:
+    fields: ownerUserId

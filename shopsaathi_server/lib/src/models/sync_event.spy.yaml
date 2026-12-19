@@ -1,0 +1,7 @@
+### Real-time stream event broadcast to all devices watching a shop.
+class: SyncEvent
+fields:
+  eventType: String
+  entityId: int?
+  summary: String
+  timestamp: DateTime

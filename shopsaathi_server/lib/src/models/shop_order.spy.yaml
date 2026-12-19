@@ -1,0 +1,18 @@
+### Confirmed customer order.
+class: ShopOrder
+table: shop_order
+fields:
+  shopId: int
+  customerId: int?
+  customerName: String
+  draftActionId: int?
+  status: String
+  paymentMode: String
+  totalAmount: double
+  note: String?
+  dueDate: DateTime?
+  createdAt: DateTime
+  updatedAt: DateTime
+indexes:
+  order_shop_status_idx:
+    fields: shopId, status

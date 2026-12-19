@@ -1,0 +1,18 @@
+### Draft-first action captured from voice, WhatsApp paste, or manual entry.
+class: DraftAction
+table: draft_action
+fields:
+  shopId: int
+  sourceType: String
+  rawText: String
+  audioStoragePath: String?
+  intentType: String
+  parsedJson: String
+  warningsJson: String
+  confidence: double
+  parserUsed: String
+  status: String
+  createdAt: DateTime
+indexes:
+  draft_shop_status_idx:
+    fields: shopId, status

@@ -1,0 +1,14 @@
+### Action-first daily operational summary for Today's Pulse.
+class: PulseSummary
+fields:
+  pendingDraftsCount: int
+  pendingOrdersCount: int
+  packingOrdersCount: int
+  readyOrdersCount: int
+  lowStockCount: int
+  totalReceivables: double
+  overdueCustomersCount: int
+  todaySalesTotal: double
+  todayOrdersCount: int
+  lowStockProducts: List<Product>
+  overdueCustomers: List<Customer>

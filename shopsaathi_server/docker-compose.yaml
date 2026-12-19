@@ -1,0 +1,30 @@
+services:
+  # Development services
+  postgres:
+    image: ghcr.io/serverpod/postgres:16
+    ports:
+      - "8090:5432"
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: shopsaathi
+      POSTGRES_PASSWORD: "7DbsTsGFqXfyGEghwc5U6QJwEbyW8DTv"
+    volumes:
+      - shopsaathi_data:/var/lib/postgresql/data
+
+
+  # Test services
+  postgres_test:
+    image: ghcr.io/serverpod/postgres:16
+    ports:
+      - "9090:5432"
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: shopsaathi_test
+      POSTGRES_PASSWORD: "TvfNntaUKbY2PYcGVxkeGm3yd19LXxSx"
+    volumes:
+      - shopsaathi_test_data:/var/lib/postgresql/data
+
+
+volumes:
+  shopsaathi_data:
+  shopsaathi_test_data:
